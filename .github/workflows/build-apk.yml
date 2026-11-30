@@ -1,16 +1,21 @@
+
 name: Build Leonida Explorer APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: Compilar Leonida Explorer
     runs-on: ubuntu-latest
+
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -20,7 +25,27 @@ jobs:
           curl --fail --location --retry 3 \
             "https://github.com/KonnanRD/Leonida-Explorer/releases/download/v190-map/LeonidaExplorer-v1.9.1.zip" \
             --output leonida-project.zip
-          unzip -o leonida-project.zip -d .
+
+          unzip -o leonida-project.zip -d ./proyecto
+
+      - name: Localizar proyecto Android
+        run: |
+          PROJECT_DIR="$(find ./proyecto -maxdepth 5 -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -printf '%h\n' | head -n 1)"
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: No se encontró settings.gradle."
+            exit 1
+          fi
+
+          if [ ! -d "$PROJECT_DIR/app" ]; then
+            echo "ERROR: No se encontró la carpeta app."
+            exit 1
+          fi
+
+          echo "Proyecto encontrado en: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Preparar Java 17
         uses: actions/setup-java@v4
@@ -35,14 +60,14 @@ jobs:
           gradle-version: '8.9'
 
       - name: Compilar APK de depuración
-  working-directory: LeonidaExplorer-v1.9.1-mapa-remoto
-  run: gradle --no-daemon assembleDebug
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle --no-daemon assembleDebug
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: Leonida-Explorer-v1.9.1-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
           
