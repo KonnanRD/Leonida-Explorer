@@ -35,7 +35,8 @@ jobs:
           gradle-version: '8.9'
 
       - name: Compilar APK de depuración
-        run: gradle --no-daemon assembleDebug
+  working-directory: LeonidaExplorer-v1.9.1-mapa-remoto
+  run: gradle --no-daemon assembleDebug
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
